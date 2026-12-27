@@ -12,7 +12,7 @@ import com.kybercypher.radio.audio.AudioTap
 @OptIn(UnstableApi::class)
 @SuppressLint("ViewConstructor")
 class VisualizerView(context: Context, tap: AudioTap, onFailure: () -> Unit) : GLSurfaceView(context), Choreographer.FrameCallback {
-    private val drawer = Renderer(context.assets, tap) { post(onFailure) }
+    private val drawer = Renderer(context.assets, tap, { post { fit() } }) { post(onFailure) }
     private var resumed = false
     private var lastFrame = 0L
     private var quietSince = 0L
@@ -35,6 +35,19 @@ class VisualizerView(context: Context, tap: AudioTap, onFailure: () -> Unit) : G
         preserveEGLContextOnPause = true
         setRenderer(drawer)
         renderMode = RENDERMODE_WHEN_DIRTY
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        post { fit() }
+    }
+
+    /** These are soft pictures. A very sharp screen would only cost battery, so the phone scales up the last bit. */
+    private fun fit() {
+        val short = minOf(width, height)
+        if (short == 0) return
+        val scale = minOf(1f, (if (drawer.easy) 480f else 1080f) / short)
+        holder.setFixedSize((width * scale).toInt(), (height * scale).toInt())
     }
 
     override fun onResume() {
@@ -64,7 +77,7 @@ class VisualizerView(context: Context, tap: AudioTap, onFailure: () -> Unit) : G
 
     override fun doFrame(now: Long) {
         if (!resumed) return
-        if (now - lastFrame > 15_000_000L) {
+        if (now - lastFrame > if (drawer.easy) 31_000_000L else 15_000_000L) {
             lastFrame = now
             requestRender()
         }

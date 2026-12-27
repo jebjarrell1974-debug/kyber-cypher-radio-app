@@ -31,7 +31,7 @@ private val GAPS = Regex("\\s{2,}")
 
 /** DJ pool files carry the tempo in the title. Good in the booth, clutter on a phone. */
 fun tidyTitle(title: String): String {
-    val t = title.replace(BPM, "").replace(")(", ") (").replace(GAPS, " ").trim()
+    val t = title.replace(BPM, "").replace(")(", ") (").replace(GAPS, " ").trim().trimEnd('-', ' ')
     return t.ifEmpty { title.trim() }
 }
 

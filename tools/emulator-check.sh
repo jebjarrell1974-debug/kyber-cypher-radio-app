@@ -54,7 +54,7 @@ say "after play: $(state), connections $(streams)"
 say "lock screen words: $(adb shell dumpsys media_session | grep -A40 "$P" | grep -m1 'description=')"
 sleep 8; say "8 s later: $(state)"
 adb shell input tap $WAV; sleep 5
-for n in 1 2 3 4 5 6; do shot 4-look$n; sleep 1; [ $n = 6 ] && sleep 10 && say "visuals open: $(state), connections $(streams)"; adb shell input swipe $((W*80/100)) $((H/2)) $((W*20/100)) $((H/2)) 180; sleep 5; done
+for n in 1 2 3 4 5 6; do shot 4-look$n; sleep 1; [ $n = 6 ] && sleep 10 && say "visuals open: $(state), connections $(streams)"; adb shell input swipe $((W*80/100)) $((H/2)) $((W*20/100)) $((H/2)) 180; sleep 3; look; say "look after swipe $n: $(grep -oE 'Visuals, [^"]+' /tmp/u.xml)"; done
 adb shell input keyevent BACK; sleep 2; shot 5-back
 say "network off"; adb shell svc wifi disable; adb shell svc data disable; sleep 32; shot 6-dropped; say "while off: $(state)"
 adb shell svc wifi enable; adb shell svc data enable; sleep 25; shot 7-recovered; say "network back: $(state)"

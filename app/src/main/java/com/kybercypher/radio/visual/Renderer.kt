@@ -21,6 +21,7 @@ import javax.microedition.khronos.opengles.GL10
 class Renderer(
     private val assets: AssetManager,
     private val tap: AudioTap,
+    private val onSlow: () -> Unit,
     private val onFailure: () -> Unit,
 ) : GLSurfaceView.Renderer {
 
@@ -50,7 +51,11 @@ class Renderer(
     private var time = 0f
     private var last = 0L
     private var bass = 0f; private var mid = 0f; private var high = 0f; private var beat = 0f; private var floor = 0f
-    private var slow = 0
+    private var slow = 0f
+
+    /** True once fewer dots weren't enough: half the frames, on a smaller surface. */
+    @Volatile var easy = false
+        private set
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         programs.clear()
@@ -135,14 +140,20 @@ class Renderer(
         }
     }
 
-    /** If the phone can't hold the pace, draw fewer dots instead of dropping frames. */
+    /** If the phone can't hold the pace, ask less of it, one step at a time, instead of dropping frames. */
     private fun keepUp(gap: Float) {
-        if (gap <= 0f || gap > 0.5f) return
-        slow = if (gap > 0.026f) slow + 1 else maxOf(0, slow - 1)
-        if (slow > 90 && shortSide > 300) {
+        // A long gap is a pause or a new look being set up, not a slow phone.
+        if (gap <= 0f || gap > 1.5f) return
+        val target = if (easy) 0.05f else 0.026f
+        slow = if (gap > target) slow + gap else maxOf(0f, slow - gap)
+        if (slow < 2f) return
+        slow = 0f
+        if (shortSide > 300) {
             shortSide = shortSide * 3 / 4
-            slow = 0
             buildFrames()
+        } else if (!easy) {
+            easy = true
+            onSlow()
         }
     }
 
