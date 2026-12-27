@@ -1,0 +1,46 @@
+#!/bin/bash
+# Drives the real app on an emulator against the real station and keeps pictures and facts.
+P=com.kybercypher.radio; O=check; mkdir -p $O
+shot() { adb exec-out screencap -p > "$O/$1.png"; }
+say() { echo "== $*" | tee -a $O/facts.txt; }
+state() { adb shell dumpsys media_session | grep -A25 "$P" | grep -m1 -oE 'state=PlaybackState \{state=[A-Z_]+\([0-9]\), position=[0-9]+' ; }
+streams() { adb shell "cat /proc/net/tcp /proc/net/tcp6" | awk -v u="$UIDN" '$4=="01" && $8==u' | wc -l; }
+adb root >/dev/null; sleep 2; adb wait-for-device
+adb shell settings put global window_animation_scale 0; adb shell settings put system screen_off_timeout 600000
+adb install -r "$1"
+UIDN=$(adb shell dumpsys package $P | grep -m1 -oE '(uid|userId|appId)=[0-9]+' | cut -d= -f2)
+say "station answers: $(curl -s -m 15 -o /tmp/np.json -w '%{http_code}' https://radio.kybercypher.com/api/public/nowplaying) $(head -c 300 /tmp/np.json)"
+say "stream answers: $(curl -s -m 6 -o /tmp/s.mp3 -w '%{http_code} %{content_type}' https://radio.kybercypher.com/radio.mp3) $(stat -c %s /tmp/s.mp3) bytes in 6 s"
+adb logcat -c
+adb shell am start -W -n $P/.MainActivity | grep -E "TotalTime|Status" | tee -a $O/facts.txt
+sleep 7; shot 1-home
+read W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
+key() { # finds a control by its words and presses the middle of it
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml
+  python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/u.xml').read()
+m=re.search(r'(?:text|content-desc)="'+re.escape(sys.argv[1])+r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print("none")
+PY
+}
+K=$(key "Listen live"); say "Listen live at $K"; [ "$K" = none ] && K="$((W/2)) $((H*70/100))"
+SND=$(key "Sound"); SLP=$(key "Sleep timer"); WAV=$(key "Music waveform"); say "sound $SND sleep $SLP wave $WAV"
+adb shell input tap $K; sleep 2; shot 2-connecting; sleep 12; shot 3-playing
+say "after play: $(state), connections $(streams)"
+say "lock screen words: $(adb shell dumpsys media_session | grep -A40 "$P" | grep -m1 'description=')"
+sleep 8; say "8 s later: $(state)"
+adb shell input tap $WAV; sleep 5
+for n in 1 2 3 4 5 6; do shot 4-look$n; sleep 1; [ $n = 1 ] && say "visuals open: $(state), connections $(streams)"; adb shell input swipe $((W*80/100)) $((H/2)) $((W*20/100)) $((H/2)) 180; sleep 5; done
+adb shell input keyevent BACK; sleep 2; shot 5-back
+say "network off"; adb shell svc wifi disable; adb shell svc data disable; sleep 32; shot 6-dropped; say "while off: $(state)"
+adb shell svc wifi enable; adb shell svc data enable; sleep 25; shot 7-recovered; say "network back: $(state)"
+adb shell cmd media_session dispatch pause; sleep 2; say "lock screen stop: $(state)"; shot 8-stopped
+adb shell cmd media_session dispatch play; sleep 8; say "lock screen play: $(state)"
+adb shell input keyevent HOME; sleep 6; say "in background: $(state)"
+adb shell input keyevent POWER; sleep 6; adb shell input keyevent WAKEUP; sleep 2; shot 9-lock; say "locked: $(state)"
+adb shell wm dismiss-keyguard; adb shell cmd media_session dispatch pause; sleep 1; adb shell am start -n $P/.MainActivity >/dev/null; sleep 2
+adb shell input tap $SND; sleep 2; shot 10-sound; adb shell input keyevent BACK; sleep 1; adb shell input tap $SLP; sleep 2; shot 11-sleep; adb shell input keyevent BACK
+adb logcat -d | grep -E "KyberVisual|FATAL|AndroidRuntime|ANR in" | head -60 | tee $O/problems.txt
+adb logcat -d | grep -iE "exoplayer|media3" | tail -40 > $O/player.txt
+exit 0
