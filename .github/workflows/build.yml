@@ -52,6 +52,7 @@ jobs:
   emulator:
     needs: [debug, release]
     runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [check, soak] } }
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -74,14 +75,14 @@ jobs:
           profile: pixel_7
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -camera-front none
-          script: bash tools/emulator-check.sh /tmp/app.apk
+          script: bash tools/emulator-check.sh /tmp/app.apk ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: check, path: check, retention-days: 14 }
+        with: { name: '${{ matrix.part }}', path: check, retention-days: 14 }
       - name: Keep the result on its own branch
         if: always()
         run: |
-          mkdir -p /tmp/out && cp -r check /tmp/out/ && cd /tmp/out && git init -qb out-check
+          mkdir -p /tmp/out && cp -r check /tmp/out/ && cd /tmp/out && git init -qb out-${{ matrix.part }}
           echo "${{ github.sha }}" > commit.txt && git add -A
           git -c user.name=build -c user.email=noreply@github.com commit -qm "Result of ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" out-check
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" out-${{ matrix.part }}
