@@ -48,6 +48,8 @@ class RadioTest {
 
     @Test fun leavesTheTempoOut() {
         assertEquals("Knockin' Boots (Ultimix)", tidyTitle("Knockin' Boots  (Ultimix)  (102 Bpm)"))
+        assertEquals("Beso (Fruta Fresca) (Ultimix)", tidyTitle("Beso (Fruta Fresca)(Ultimix)"))
+        assertEquals("", parseNowPlaying("""{"now":{"title":"Song","artist":"Artist"}}""").now!!.artist)
         assertEquals("(100 Bpm)", tidyTitle("(100 Bpm)"))
         assertEquals("Ninety 90 (Live)", tidyTitle("Ninety 90 (Live)"))
     }

@@ -3,8 +3,9 @@
 P=com.kybercypher.radio; O=check; mkdir -p $O
 shot() { adb exec-out screencap -p > "$O/$1.png"; }
 say() { echo "== $*" | tee -a $O/facts.txt; }
-state() { adb shell dumpsys media_session | grep -A25 "$P" | grep -m1 -oE 'state=PlaybackState \{state=[A-Z_]+\([0-9]\), position=[0-9]+' ; }
-streams() { adb shell "cat /proc/net/tcp /proc/net/tcp6" | awk -v u="$UIDN" '$4=="01" && $8==u' | wc -l; }
+state() { adb shell dumpsys media_session | grep -A14 "package=$P" | grep -m1 -oE 'PlaybackState \{state=[A-Z_]+' ; }
+# How many of the app's connections have carried real sound (over 60 KB), and how much each has carried.
+streams() { adb shell ss -tineH 2>/dev/null | tr -d '\r' | awk -v u="uid:$UIDN" '/^[A-Z]/{mine=index($0,u)>0} mine&&match($0,/bytes_received:[0-9]+/){b=substr($0,RSTART+15,RLENGTH-15); if(b>60000){n++; s=s" "int(b/1024)"KB"}} END{print n+0 " with sound:" s}'; }
 adb root >/dev/null; sleep 2; adb wait-for-device
 adb shell settings put global window_animation_scale 0; adb shell settings put system screen_off_timeout 600000
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -41,14 +42,14 @@ say "after play: $(state), connections $(streams)"
 say "lock screen words: $(adb shell dumpsys media_session | grep -A40 "$P" | grep -m1 'description=')"
 sleep 8; say "8 s later: $(state)"
 adb shell input tap $WAV; sleep 5
-for n in 1 2 3 4 5 6; do shot 4-look$n; sleep 1; [ $n = 1 ] && say "visuals open: $(state), connections $(streams)"; adb shell input swipe $((W*80/100)) $((H/2)) $((W*20/100)) $((H/2)) 180; sleep 5; done
+for n in 1 2 3 4 5 6; do shot 4-look$n; sleep 1; [ $n = 6 ] && sleep 10 && say "visuals open: $(state), connections $(streams)"; adb shell input swipe $((W*80/100)) $((H/2)) $((W*20/100)) $((H/2)) 180; sleep 5; done
 adb shell input keyevent BACK; sleep 2; shot 5-back
 say "network off"; adb shell svc wifi disable; adb shell svc data disable; sleep 32; shot 6-dropped; say "while off: $(state)"
 adb shell svc wifi enable; adb shell svc data enable; sleep 25; shot 7-recovered; say "network back: $(state)"
 adb shell cmd media_session dispatch pause; sleep 2; say "lock screen stop: $(state)"; shot 8-stopped
 adb shell cmd media_session dispatch play; sleep 8; say "lock screen play: $(state)"
 adb shell input keyevent HOME; sleep 6; say "in background: $(state)"
-adb shell input keyevent POWER; sleep 6; adb shell input keyevent WAKEUP; sleep 2; shot 9-lock; say "locked: $(state)"
+adb shell input keyevent POWER; sleep 6; adb shell input keyevent WAKEUP; sleep 2; shot 9-lock; adb shell cmd statusbar expand-notifications; sleep 3; shot 9-shade; adb shell cmd statusbar collapse; say "locked: $(state)"
 adb shell wm dismiss-keyguard; adb shell am start -n $P/.MainActivity >/dev/null; sleep 3
 adb emu gsm call 5551234 >/dev/null; sleep 9; say "phone ringing: $(state)"; adb emu gsm cancel 5551234 >/dev/null; sleep 6; say "call over: $(state)"
 adb shell input tap $SND; sleep 2; shot 10-sound; B=$(key "Bass"); say "bass at $B"; adb shell input tap $B; sleep 5; shot 10-sound-bass; say "bass boost on: $(state)"; adb shell input keyevent BACK; sleep 2; shot 12-home-bass
