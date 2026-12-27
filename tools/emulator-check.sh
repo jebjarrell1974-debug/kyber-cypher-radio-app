@@ -15,19 +15,25 @@ adb install -r "$1"
 UIDN=$(adb shell dumpsys package $P | grep -m1 -oE '(uid|userId|appId)=[0-9]+' | cut -d= -f2)
 say "station answers: $(curl -s -m 15 -o /tmp/np.json -w '%{http_code}' https://radio.kybercypher.com/api/public/nowplaying) $(head -c 300 /tmp/np.json)"
 say "stream answers: $(curl -s -m 6 -o /tmp/s.mp3 -w '%{http_code} %{content_type}' https://radio.kybercypher.com/radio.mp3) $(stat -c %s /tmp/s.mp3) bytes in 6 s"
-sleep 25; for i in 1 2 3; do adb shell dumpsys window | grep -q "Application Not Responding" && { adb shell input keyevent BACK; adb shell am force-stop com.google.android.googlesdksetup; sleep 3; }; done
+for i in $(seq 1 18); do [ "$(adb shell cut -d. -f1 /proc/loadavg | tr -d '\r')" -lt 4 ] && break; sleep 5; done; say "emulator settled: $(adb shell cat /proc/loadavg)"
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity | grep -E "TotalTime|Status" | tee -a $O/facts.txt
 sleep 7; shot 1-home
 read W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
-key() { # finds a control by its words and presses the middle of it
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml
-  python3 - "$1" <<'PY'
+look() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml; }
+find() { python3 - "$1" <<'PY'
 import re,sys
 x=open('/tmp/u.xml').read()
 m=re.search(r'(?:text|content-desc)="'+re.escape(sys.argv[1])+r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
 print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print("none")
 PY
+}
+key() { # finds a control by its words, waving away "isn't responding" boxes from the emulator's own apps first
+  local at=none
+  for t in 1 2 3 4 5 6; do
+    look; if grep -q "responding" /tmp/u.xml; then echo "box in the way: $(grep -oE "text=\"[^\"]*responding\"" /tmp/u.xml)" >> $O/boxes.txt; adb shell input tap $(find "Wait"); sleep 5; continue; fi
+    at=$(find "$1"); [ "$at" != none ] && break; sleep 3
+  done; echo "$at"
 }
 K=$(key "Listen live"); say "Listen live at $K"; [ "$K" = none ] && K="$((W/2)) $((H*70/100))"
 SND=$(key "Sound"); SLP=$(key "Sleep timer"); WAV=$(key "Music waveform"); say "sound $SND sleep $SLP wave $WAV"
