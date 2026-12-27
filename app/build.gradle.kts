@@ -4,6 +4,7 @@ plugins {
 }
 
 android {
+    testOptions { unitTests.isReturnDefaultValues = true }
     namespace = "com.kybercypher.radio"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
 

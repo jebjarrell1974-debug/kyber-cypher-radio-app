@@ -85,6 +85,8 @@ class Equalizer : BaseAudioProcessor() {
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
+        // The player also calls with nothing in hand, and then the empty buffer it passes can be our own.
+        if (!inputBuffer.hasRemaining()) return
         val channels = inputAudioFormat.channelCount
         if (dirty) rebuild(inputAudioFormat.sampleRate, channels)
         val out = replaceOutputBuffer(inputBuffer.remaining())

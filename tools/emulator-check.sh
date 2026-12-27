@@ -7,6 +7,7 @@ state() { adb shell dumpsys media_session | grep -A25 "$P" | grep -m1 -oE 'state
 streams() { adb shell "cat /proc/net/tcp /proc/net/tcp6" | awk -v u="$UIDN" '$4=="01" && $8==u' | wc -l; }
 adb root >/dev/null; sleep 2; adb wait-for-device
 adb shell settings put global window_animation_scale 0; adb shell settings put system screen_off_timeout 600000
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb install -r "$1"
 UIDN=$(adb shell dumpsys package $P | grep -m1 -oE '(uid|userId|appId)=[0-9]+' | cut -d= -f2)
 say "station answers: $(curl -s -m 15 -o /tmp/np.json -w '%{http_code}' https://radio.kybercypher.com/api/public/nowplaying) $(head -c 300 /tmp/np.json)"
@@ -39,8 +40,14 @@ adb shell cmd media_session dispatch pause; sleep 2; say "lock screen stop: $(st
 adb shell cmd media_session dispatch play; sleep 8; say "lock screen play: $(state)"
 adb shell input keyevent HOME; sleep 6; say "in background: $(state)"
 adb shell input keyevent POWER; sleep 6; adb shell input keyevent WAKEUP; sleep 2; shot 9-lock; say "locked: $(state)"
-adb shell wm dismiss-keyguard; adb shell cmd media_session dispatch pause; sleep 1; adb shell am start -n $P/.MainActivity >/dev/null; sleep 2
-adb shell input tap $SND; sleep 2; shot 10-sound; adb shell input keyevent BACK; sleep 1; adb shell input tap $SLP; sleep 2; shot 11-sleep; adb shell input keyevent BACK
-adb logcat -d | grep -E "KyberVisual|FATAL|AndroidRuntime|ANR in" | head -60 | tee $O/problems.txt
-adb logcat -d | grep -iE "exoplayer|media3" | tail -40 > $O/player.txt
+adb shell wm dismiss-keyguard; adb shell am start -n $P/.MainActivity >/dev/null; sleep 3
+adb emu gsm call 5551234 >/dev/null; sleep 9; say "phone ringing: $(state)"; adb emu gsm cancel 5551234 >/dev/null; sleep 6; say "call over: $(state)"
+adb shell input tap $SND; sleep 2; shot 10-sound; B=$(key "Bass"); say "bass at $B"; adb shell input tap $B; sleep 5; shot 10-sound-bass; say "bass boost on: $(state)"; adb shell input keyevent BACK; sleep 2; shot 12-home-bass
+adb shell input tap $SLP; sleep 2; shot 11-sleep; Q=$(key "15 min"); say "15 min at $Q"; adb shell input tap $Q; sleep 1; shot 11-sleep-set; adb shell input keyevent BACK
+adb shell input keyevent HOME; sleep 1; adb shell input keyevent POWER
+for m in 3 6 9 12 14; do sleep $((m==14?115:178)); say "locked, minute $m: $(state), connections $(streams)"; done
+sleep 100; say "after the 15 minute sleep timer: $(state)"
+say "memory: $(adb shell dumpsys meminfo $P | grep -m1 'TOTAL PSS')"
+adb logcat -d | grep -E "KyberVisual|FATAL|AndroidRuntime|ANR in" | grep -v ' D AndroidRuntime\| I AndroidRuntime' | head -60 | tee $O/problems.txt
+adb logcat -d | grep -iE "exoplayer|media3" | tail -120 > $O/player.txt
 exit 0

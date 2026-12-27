@@ -64,6 +64,7 @@ class AudioTap : BaseAudioProcessor() {
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
+        if (!inputBuffer.hasRemaining()) return
         val channels = inputAudioFormat.channelCount
         val out = replaceOutputBuffer(inputBuffer.remaining())
         if (watched) {

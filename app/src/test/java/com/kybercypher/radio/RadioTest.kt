@@ -1,5 +1,11 @@
 package com.kybercypher.radio
 
+import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessingPipeline
+import androidx.media3.common.audio.AudioProcessor
+import com.google.common.collect.ImmutableList
+import com.kybercypher.radio.audio.AudioTap
+import com.kybercypher.radio.audio.Equalizer
 import com.kybercypher.radio.audio.Fft
 import com.kybercypher.radio.audio.Peak
 import com.kybercypher.radio.audio.bandEdges
@@ -7,6 +13,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -36,6 +44,32 @@ class RadioTest {
         assertEquals("(Intro)" to null, splitVersion("(Intro)"))
         assertEquals("Plain" to null, splitVersion("Plain"))
         assertEquals("One (Two)" to "Remix", splitVersion("One (Two) [Remix]"))
+    }
+
+    @Test fun leavesTheTempoOut() {
+        assertEquals("Knockin' Boots (Ultimix)", tidyTitle("Knockin' Boots  (Ultimix)  (102 Bpm)"))
+        assertEquals("(100 Bpm)", tidyTitle("(100 Bpm)"))
+        assertEquals("Ninety 90 (Live)", tidyTitle("Ninety 90 (Live)"))
+    }
+
+    /** The real chain the player runs: sound in, nothing in hand, sound again, then the end. */
+    @Suppress("DEPRECATION")
+    @Test fun soundGetsThroughUntouched() {
+        val tap = AudioTap().apply { watched = true }
+        val chain = AudioProcessingPipeline(ImmutableList.of<AudioProcessor>(Equalizer(), tap))
+        chain.configure(AudioProcessor.AudioFormat(44100, 2, C.ENCODING_PCM_16BIT))
+        chain.flush()
+        assertTrue(chain.isOperational)
+        val sound = ByteBuffer.allocateDirect(8000).order(ByteOrder.nativeOrder())
+        repeat(4000) { sound.putShort((it * 7 % 9000 - 4500).toShort()) }
+        sound.flip()
+        val heard = ArrayList<Short>()
+        fun drain() { while (true) { val o = chain.output; if (!o.hasRemaining()) break; while (o.remaining() >= 2) heard += o.short } }
+        drain(); chain.queueInput(sound); drain(); drain()
+        chain.queueEndOfStream(); drain()
+        assertEquals(4000, heard.size)
+        assertEquals((123 * 7 % 9000 - 4500).toShort(), heard[123])
+        assertTrue(chain.isEnded)
     }
 
     @Test fun equalizerBoostsWhatItSays() {

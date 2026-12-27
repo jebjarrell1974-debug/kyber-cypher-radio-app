@@ -24,6 +24,15 @@ data class Song(
 
 data class NowPlaying(val now: Song?, val next: Song?, val recent: List<Song>)
 
+private val BPM = Regex("\\s*[(\\[]\\s*\\d{2,3}(\\.\\d+)?\\s*bpm\\s*[)\\]]", RegexOption.IGNORE_CASE)
+private val GAPS = Regex("\\s{2,}")
+
+/** DJ pool files carry the tempo in the title. Good in the booth, clutter on a phone. */
+fun tidyTitle(title: String): String {
+    val t = title.replace(BPM, "").replace(GAPS, " ").trim()
+    return t.ifEmpty { title.trim() }
+}
+
 fun splitVersion(title: String): Pair<String, String?> {
     val t = title.trim()
     val close = t.last().takeIf { it == ')' || it == ']' } ?: return t to null
@@ -40,7 +49,7 @@ fun parseNowPlaying(body: String): NowPlaying {
         if (o == null) return null
         fun text(k: String) = if (o.isNull(k)) "" else o.optString(k).trim()
         fun num(k: String) = if (o.isNull(k)) null else o.optDouble(k).takeIf { !it.isNaN() && it > 0 }
-        val title = text("title")
+        val title = tidyTitle(text("title"))
         if (title.isEmpty()) return null
         return Song(title, text("artist"), num("aired_at"), num("duration"))
     }
