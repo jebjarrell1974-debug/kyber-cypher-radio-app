@@ -1,0 +1,23 @@
+== station answers: 200 {"station":"Kyber Cypher Radio","now":{"title":"Centerfold (Looked Back By Mark Roberts)","artist":"J. Geils Band","album":"Ultimix Digital Crate Rock'n Roll Is Hereto Stay Vol.1","year":null,"aired_at":1798372681.4797132,"duration":333.68},"next":{"title":"Tonight Tonight (Ultimix By Mark Roberts)"
+== stream answers: 200 audio/mpeg 151200 bytes in 6 s
+== emulator settled: 3.94 2.19 0.84 1/1536 2396
+Status: ok
+TotalTime: 3106
+== Listen live at 582 1583
+== sound 925 1583 sleep 155 1583 wave 540 1110
+== after play: PlaybackState {state=PLAYING, connections 0 with sound:
+== lock screen words:       metadata: size=8, description=Santa Monica (Ultimix by DeToto), Everclear, Kyber Cypher Radio
+== 8 s later: PlaybackState {state=PLAYING
+== visuals open: PlaybackState {state=PLAYING
+== network off
+== while off: PlaybackState {state=BUFFERING
+== network back: PlaybackState {state=PLAYING
+== lock screen stop: PlaybackState {state=PAUSED
+== lock screen play: PlaybackState {state=PLAYING
+== in background: PlaybackState {state=PLAYING
+== locked: PlaybackState {state=PLAYING
+== phone ringing: PlaybackState {state=PAUSED
+== call over: PlaybackState {state=PLAYING
+== bass at 566 389
+== bass boost on: PlaybackState {state=PLAYING
+== memory:            TOTAL PSS:    39601            TOTAL RSS:   182672      TOTAL SWAP (KB):        0
