@@ -1,0 +1,17 @@
+== station answers: 200 {"station":"Kyber Cypher Radio","now":{"title":"Santa Monica (Ultimix by DeToto)","artist":"Everclear","album":"Back Spins 35","year":2023,"aired_at":1798373009.2183244,"duration":255.13215419501134},"next":{"title":"Tonight Tonight (Ultimix By Mark Roberts)","artist":"Hot Chelle Rae"},"recent":[{"t
+== stream answers: 200 audio/mpeg 152600 bytes in 6 s
+== emulator settled: 3.67 2.01 0.77 1/1544 2397
+Status: ok
+TotalTime: 2621
+== Listen live at 582 1583
+== sound 925 1583 sleep 155 1583 wave 540 1110
+== playing: PlaybackState {state=PLAYING
+== 15 min at 339 1476
+== locked, minute 3: PlaybackState {state=PLAYING, connections 0 with sound:
+== locked, minute 6: PlaybackState {state=PLAYING, connections 1 with sound: 6226KB
+== locked, minute 9: PlaybackState {state=PLAYING, connections 2 with sound: 67KB 9079KB
+== locked, minute 12: PlaybackState {state=PLAYING, connections 1 with sound: 88KB
+== locked, minute 14: PlaybackState {state=PLAYING, connections 0 with sound:
+== after the 15 minute sleep timer: PlaybackState {state=PAUSED
+== memory:            TOTAL PSS:    39857            TOTAL RSS:   180660      TOTAL SWAP (KB):        0
+== times it had to refill: 1

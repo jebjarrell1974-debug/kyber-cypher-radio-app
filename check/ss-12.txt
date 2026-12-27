@@ -1,0 +1,4 @@
+ESTAB       0      0       [::ffff:10.0.2.16]:51730               [::ffff:104.21.70.112]:443                 uid:10148 ino:20565 sk:116 fwmark:0x64 <->
+	 cubic rto:204 rtt:0.92/0.072 ato:40 mss:1460 rcvmss:1440 advmss:1460 cwnd:10 bytes_acked:11749 bytes_received:90929 segs_out:193 segs_in:193 data_segs_out:63 data_segs_in:129 send 127.0Mbps lastsnd:7704 lastrcv:7624 lastack:7624 pacing_rate 253.7Mbps delivery_rate 20.2Mbps app_limited busy:92ms rcv_rtt:518823 rcv_space:65758 minrtt:0.64
+ESTAB       0      0       [::ffff:10.0.2.16]:51726               [::ffff:104.21.70.112]:443                 uid:10148 ino:20529 sk:10f fwmark:0x64 <->
+	 cubic rto:212 rtt:9.758/6.272 ato:80 mss:1460 rcvmss:1429 advmss:1460 cwnd:10 bytes_acked:778 bytes_received:12220949 segs_out:9160 segs_in:10817 data_segs_out:3 data_segs_in:10813 send 12.0Mbps lastsnd:740780 lastrcv:88 lastack:88 pacing_rate 23.9Mbps delivery_rate 8.0Mbps busy:8ms rcv_rtt:593.951 rcv_space:61287 minrtt:1.456

@@ -1,0 +1,4 @@
+12-27 12:04:56.990  2407  2407 I ExoPlayerImpl: Init 67baae8 [AndroidXMedia3/1.11.2] [emu64x, Android SDK built for x86_64, unknown, 35]
+12-27 12:05:15.554  2407  2434 D AudioTrack: getTimestamp_l(16): device stall time corrected using current time 143253585076
+12-27 12:05:33.265  2407  2434 D AudioTrack: getTimestamp_l(16): device stall time corrected using current time 160964551256
+12-27 12:05:44.656  2407  2407 I MediaController: Release c932282 [AndroidXMedia3/1.11.2] [emu64x, Android SDK built for x86_64, unknown, 35] [media3.common, media3.session, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
