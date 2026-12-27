@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -174,29 +175,33 @@ private fun Playing(
     var second by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) { while (true) { delay(1_000); second++ } }
 
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 22.dp).heightIn(min = if (roomy) 200.dp else 128.dp),
-        verticalArrangement = Arrangement.Bottom,
-    ) {
-        Spacer(Modifier.height(if (roomy) 26.dp else 10.dp))
-        if (on && song != null) {
-            val (title, version) = song.split
-            BigTitle(title, max = if (roomy) 48.sp else 38.sp)
-            if (version != null) Words(version, Kc.head(21.sp, Kc.violetLight), Modifier.padding(top = 8.dp), lines = 2)
-            if (song.artist.isNotEmpty()) Words(song.artist, Kc.copy(20.sp), Modifier.padding(top = 6.dp), lines = 2)
-        } else {
-            BigTitle("Kyber Cypher Radio", max = if (roomy) 48.sp else 38.sp)
-            Words("Live from the lab, around the clock.", Kc.copy(20.sp), Modifier.padding(top = 10.dp))
+    // One fixed space for the song and the wave. A long title takes room from the wave, so the keys under it never move.
+    val room = (if (roomy) 406.dp else 290.dp) * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    Column(Modifier.fillMaxWidth().height(room)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 22.dp).heightIn(min = if (roomy) 200.dp else 128.dp),
+            verticalArrangement = Arrangement.Bottom,
+        ) {
+            Spacer(Modifier.height(if (roomy) 26.dp else 10.dp))
+            if (on && song != null) {
+                val (title, version) = song.split
+                BigTitle(title, max = if (roomy) 48.sp else 38.sp)
+                if (version != null) Words(version, Kc.head(21.sp, Kc.violetLight), Modifier.padding(top = 8.dp), lines = 2)
+                if (song.artist.isNotEmpty()) Words(song.artist, Kc.copy(20.sp), Modifier.padding(top = 6.dp), lines = 2)
+            } else {
+                BigTitle("Kyber Cypher Radio", max = if (roomy) 48.sp else 38.sp)
+                Words("Live from the lab, around the clock.", Kc.copy(20.sp), Modifier.padding(top = 10.dp))
+            }
         }
-    }
 
-    val open = air == Air.ON
-    Mouth(
-        app.tap, open, { second; app.nowPlaying.progress(app.nowPlaying.state.value?.now) },
-        Modifier.fillMaxWidth().padding(top = 16.dp).height(if (roomy) 190.dp else 130.dp)
-            .clickable(enabled = on, onClickLabel = "Open full screen visuals", role = Role.Button, onClick = onVisuals)
-            .semantics { contentDescription = "Music waveform" },
-    )
+        val open = air == Air.ON
+        Mouth(
+            app.tap, open, { second; app.nowPlaying.progress(app.nowPlaying.state.value?.now) },
+            Modifier.fillMaxWidth().padding(top = 16.dp).weight(1f)
+                .clickable(enabled = on, onClickLabel = "Open full screen visuals", role = Role.Button, onClick = onVisuals)
+                .semantics { contentDescription = "Music waveform" },
+        )
+    }
 
     Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp).height(34.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         val times = remember(second, song, on) { if (on) clock(app, song) else null }

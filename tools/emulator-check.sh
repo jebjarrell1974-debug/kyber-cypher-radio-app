@@ -40,7 +40,7 @@ K=$(key "Listen live"); say "Listen live at $K"; [ "$K" = none ] && K="$((W/2)) 
 SND=$(key "Sound"); SLP=$(key "Sleep timer"); WAV=$(key "Music waveform"); say "sound $SND sleep $SLP wave $WAV"
 if [ "$2" = soak ]; then # locked and playing until the 15 minute sleep timer ends it
 adb shell input tap $K; sleep 15; say "playing: $(state)"
-adb shell input tap $SLP; sleep 2; shot 11-sleep; Q=$(key "15 min"); say "15 min at $Q"; adb shell input tap $Q; sleep 1; shot 11-sleep-set; adb shell input keyevent BACK
+adb shell input tap $SLP; sleep 2; shot 11-sleep; Q=$(key "15 min"); [ "$Q" = none ] && { adb shell input tap $SLP; sleep 4; Q=$(key "15 min"); }; say "15 min at $Q"; adb shell input tap $Q; sleep 1; shot 11-sleep-set; adb shell input keyevent BACK
 adb shell input keyevent HOME; sleep 1; adb shell input keyevent POWER
 for m in 3 6 9 12 14; do sleep $((m==14?115:178)); say "locked, minute $m: $(state), connections $(streams)"; adb shell ss -tine | grep -A1 "uid:$UIDN" > $O/ss-$m.txt; done
 sleep 100; say "after the 15 minute sleep timer: $(state)"
