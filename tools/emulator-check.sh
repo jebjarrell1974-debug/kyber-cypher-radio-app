@@ -16,7 +16,7 @@ UIDN=$(adb shell dumpsys package $P | grep -m1 -oE '(uid|userId|appId)=[0-9]+' |
 say "station answers: $(curl -s -m 15 -o /tmp/np.json -w '%{http_code}' https://radio.kybercypher.com/api/public/nowplaying) $(head -c 300 /tmp/np.json)"
 say "stream answers: $(curl -s -m 6 -o /tmp/s.mp3 -w '%{http_code} %{content_type}' https://radio.kybercypher.com/radio.mp3) $(stat -c %s /tmp/s.mp3) bytes in 6 s"
 for i in $(seq 1 18); do [ "$(adb shell cut -d. -f1 /proc/loadavg | tr -d '\r')" -lt 4 ] && break; sleep 5; done; say "emulator settled: $(adb shell cat /proc/loadavg)"
-adb logcat -c
+adb logcat -G 16M; adb logcat -c
 adb shell am start -W -n $P/.MainActivity | grep -E "TotalTime|Status" | tee -a $O/facts.txt
 sleep 7; shot 1-home
 read W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
@@ -41,10 +41,13 @@ if [ "$2" = soak ]; then # locked and playing until the 15 minute sleep timer en
 adb shell input tap $K; sleep 15; say "playing: $(state)"
 adb shell input tap $SLP; sleep 2; shot 11-sleep; Q=$(key "15 min"); say "15 min at $Q"; adb shell input tap $Q; sleep 1; shot 11-sleep-set; adb shell input keyevent BACK
 adb shell input keyevent HOME; sleep 1; adb shell input keyevent POWER
-for m in 3 6 9 12 14; do sleep $((m==14?115:178)); say "locked, minute $m: $(state), connections $(streams)"; done
+for m in 3 6 9 12 14; do sleep $((m==14?115:178)); say "locked, minute $m: $(state), connections $(streams)"; adb shell ss -tine | grep -A1 "uid:$UIDN" > $O/ss-$m.txt; done
 sleep 100; say "after the 15 minute sleep timer: $(state)"
 say "memory: $(adb shell dumpsys meminfo $P | grep -m1 'TOTAL PSS')"
 adb logcat -d | grep -E "FATAL|ANR in" | head > $O/problems.txt
+adb logcat -d | grep onSessionPlaybackStateChanged | grep "$P" | sed -E 's/^(\S+ \S+).*state=([A-Z_]+).*/\1 \2/' | awk '$3!=p{print; p=$3}' > $O/states.txt
+adb logcat -d | grep -iE "exoplayer|MediaCodec.*error|AudioTrack|HttpDataSource|underrun" | tail -80 > $O/player.txt
+say "times it had to refill: $(grep -c BUFFERING $O/states.txt)"
 exit 0; fi
 adb shell input tap $K; sleep 2; shot 2-connecting; sleep 12; shot 3-playing
 say "after play: $(state), connections $(streams)"
