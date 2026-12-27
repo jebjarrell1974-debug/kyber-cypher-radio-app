@@ -1,18 +1,17 @@
 name: Phone test
 # Runs the newest release build on an emulator against the real station.
 on:
-  push:
-    branches: [main]
-    paths: ['tools/**']
   workflow_run: { workflows: [Build], types: [completed] }
   workflow_dispatch:
-concurrency: { group: phone, cancel-in-progress: true }
+    inputs:
+      parts: { description: 'check, looks, soak', default: '["check", "looks", "soak"]' }
+concurrency: { group: 'phone-${{ inputs.parts }}', cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   emulator:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { part: [check, soak] } }
+    strategy: { fail-fast: false, matrix: { part: "${{ fromJSON(inputs.parts || '[\"check\", \"looks\", \"soak\"]') }}" } }
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4

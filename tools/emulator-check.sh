@@ -16,6 +16,7 @@ UIDN=$(adb shell dumpsys package $P | grep -m1 -oE '(uid|userId|appId)=[0-9]+' |
 say "station answers: $(curl -s -m 15 -o /tmp/np.json -w '%{http_code}' https://radio.kybercypher.com/api/public/nowplaying) $(head -c 300 /tmp/np.json)"
 say "stream answers: $(curl -s -m 6 -o /tmp/s.mp3 -w '%{http_code} %{content_type}' https://radio.kybercypher.com/radio.mp3) $(stat -c %s /tmp/s.mp3) bytes in 6 s"
 for i in $(seq 1 18); do [ "$(adb shell cut -d. -f1 /proc/loadavg | tr -d '\r')" -lt 4 ] && break; sleep 5; done; say "emulator settled: $(adb shell cat /proc/loadavg)"
+[ "$2" = looks ] && { adb shell wm size 540x1200; adb shell wm density 210; }
 adb logcat -G 16M; adb logcat -c
 adb shell am start -W -n $P/.MainActivity | grep -E "TotalTime|Status" | tee -a $O/facts.txt
 sleep 7; shot 1-home
@@ -49,12 +50,16 @@ adb logcat -d | grep onSessionPlaybackStateChanged | grep "$P" | sed -E 's/^(\S+
 adb logcat -d | grep -iE "exoplayer|MediaCodec.*error|AudioTrack|HttpDataSource|underrun" | tail -80 > $O/player.txt
 say "times it had to refill: $(grep -c BUFFERING $O/states.txt)"
 exit 0; fi
+if [ "$2" = looks ]; then # every look, by slow swipes: a software-drawn emulator loses quick ones
+adb shell input tap $K; sleep 8; adb shell input tap $WAV; sleep 5
+for n in 1 2 3 4 5 6 7; do sleep 6; shot look$n-a; adb shell input tap $((W/2)) $((H/3)); sleep 1; shot look$n; adb shell input swipe $((W*85/100)) $((H/2)) $((W*15/100)) $((H/2)) 2500; done
+say "still playing: $(state)"; adb logcat -d | grep -E "KyberVisual|FATAL|ANR in" | head > $O/problems.txt; exit 0; fi
 adb shell input tap $K; sleep 2; shot 2-connecting; sleep 12; shot 3-playing
 say "after play: $(state), connections $(streams)"
 say "lock screen words: $(adb shell dumpsys media_session | grep -A40 "$P" | grep -m1 'description=')"
 sleep 8; say "8 s later: $(state)"
 adb shell input tap $WAV; sleep 5
-for n in 1 2 3 4 5 6; do shot 4-look$n; sleep 1; [ $n = 6 ] && sleep 10 && say "visuals open: $(state), connections $(streams)"; adb shell input swipe $((W*80/100)) $((H/2)) $((W*20/100)) $((H/2)) 180; sleep 3; look; say "look after swipe $n: $(grep -oE 'Visuals, [^"]+' /tmp/u.xml)"; done
+sleep 6; shot 4-visuals; say "visuals open: $(state)"
 adb shell input keyevent BACK; sleep 2; shot 5-back
 say "network off"; adb shell svc wifi disable; adb shell svc data disable; sleep 32; shot 6-dropped; say "while off: $(state)"
 adb shell svc wifi enable; adb shell svc data enable; sleep 25; shot 7-recovered; say "network back: $(state)"
