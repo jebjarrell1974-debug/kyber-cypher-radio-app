@@ -9,10 +9,13 @@ streams() { adb shell ss -tineH 2>/dev/null | tr -d '\r' | awk -v u="uid:$UIDN" 
 adb root >/dev/null; sleep 2; adb wait-for-device
 adb shell settings put global window_animation_scale 0; adb shell settings put system screen_off_timeout 600000
 adb shell settings put secure immersive_mode_confirmations confirmed
+# The emulator's own setup apps sometimes hang, and their "isn't responding" box covers everything.
+adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0
 adb install -r "$1"
 UIDN=$(adb shell dumpsys package $P | grep -m1 -oE '(uid|userId|appId)=[0-9]+' | cut -d= -f2)
 say "station answers: $(curl -s -m 15 -o /tmp/np.json -w '%{http_code}' https://radio.kybercypher.com/api/public/nowplaying) $(head -c 300 /tmp/np.json)"
 say "stream answers: $(curl -s -m 6 -o /tmp/s.mp3 -w '%{http_code} %{content_type}' https://radio.kybercypher.com/radio.mp3) $(stat -c %s /tmp/s.mp3) bytes in 6 s"
+sleep 25; for i in 1 2 3; do adb shell dumpsys window | grep -q "Application Not Responding" && { adb shell input keyevent BACK; adb shell am force-stop com.google.android.googlesdksetup; sleep 3; }; done
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity | grep -E "TotalTime|Status" | tee -a $O/facts.txt
 sleep 7; shot 1-home
