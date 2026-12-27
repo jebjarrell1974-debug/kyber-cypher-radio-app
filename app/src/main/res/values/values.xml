@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kyber Cypher Radio</string>
+    <color name="void_bg">#07060E</color>
+    <style name="Theme.Radio" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/void_bg</item>
+        <item name="android:colorBackground">@color/void_bg</item>
+    </style>
+</resources>
